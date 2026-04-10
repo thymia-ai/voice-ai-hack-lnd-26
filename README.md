@@ -52,9 +52,11 @@ uv run examples/00_speechmatics_transcribe/run.py
 | Thymia Sentinel Docs | [thymia-ai.github.io/thymia-sentinel-integrations/1.1.0](https://thymia-ai.github.io/thymia-sentinel-integrations/1.1.0/) |
 | Thymia Sentinel GitHub | [github.com/thymia-ai/thymia-sentinel-integrations](https://github.com/thymia-ai/thymia-sentinel-integrations) |
 | Speechmatics Docs | [docs.speechmatics.com](https://docs.speechmatics.com) |
-| Speechmatics Real-Time API | [docs.speechmatics.com/rt-api-ref](https://docs.speechmatics.com/rt-api-ref) |
-| Speechmatics Batch API | [docs.speechmatics.com/jobsapi](https://docs.speechmatics.com/jobsapi) |
-| Speechmatics Flow (Voice Agent) | [docs.speechmatics.com/voice-agents-flow](https://docs.speechmatics.com/voice-agents-flow) |
+| Speechmatics Academy (examples) | [github.com/speechmatics/speechmatics-academy](https://github.com/speechmatics/speechmatics-academy) |
+| Speechmatics Real-Time SDK | `pip install speechmatics-rt` — [docs](https://docs.speechmatics.com/rt-api-ref) |
+| Speechmatics Batch SDK | `pip install speechmatics-batch` — [docs](https://docs.speechmatics.com/jobsapi) |
+| Speechmatics Voice Agent SDK | `pip install speechmatics-voice` — [docs](https://docs.speechmatics.com/voice-agents-flow) |
+| Speechmatics TTS SDK | `pip install speechmatics-tts` |
 
 ---
 
@@ -76,14 +78,24 @@ Progressive examples from simple to advanced. Each builds on the previous.
 
 ### Speechmatics — What They Say
 
-Speechmatics gives you the **words**. Their medical domain model is purpose-built for healthcare:
+Speechmatics gives you the **words**. Four Python SDKs for different use cases:
+
+| SDK | Package | Use case |
+|-----|---------|----------|
+| **Real-Time STT** | `speechmatics-rt` | Live transcription from mic/stream |
+| **Batch STT** | `speechmatics-batch` | Offline file transcription + sentiment/summaries |
+| **Voice Agent** | `speechmatics-voice` | Full voice agent with turn detection + speaker focus |
+| **TTS** | `speechmatics-tts` | Text-to-speech generation |
+
+Their **medical domain model** is purpose-built for healthcare:
 
 - **93% accuracy** on clinical audio (7.27% WER)
 - **96% medical keyword recall** — drug names, procedures, dosages, clinical shorthand
 - **Real-time diarization** — distinguishes clinician vs patient vs family members
 - **55+ languages** including bilingual packs for diverse patient populations
 - **Sub-second latency** for responsive applications
-- Config: just set `domain="medical"` and `operating_point="enhanced"`
+- **Turn detection** — built-in end-of-utterance detection for natural conversations
+- Config: just set `domain="medical"` and `operating_point=OperatingPoint.ENHANCED`
 
 ### Thymia Sentinel — How They Say It
 

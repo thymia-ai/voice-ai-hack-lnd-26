@@ -1,93 +1,105 @@
-"""Real-time transcription from microphone using Speechmatics medical domain model."""
+"""Real-time transcription from microphone using Speechmatics medical domain model (modern SDK)."""
 
+import asyncio
 import os
-import sys
 
 import pyaudio
 from dotenv import load_dotenv
-from speechmatics.client import WebsocketClient
-from speechmatics.models import (
-    AudioSettings,
+from speechmatics.rt import (
+    AsyncClient,
+    AudioEncoding,
+    AudioFormat,
+    ConversationConfig,
+    OperatingPoint,
     ServerMessageType,
+    SpeakerDiarizationConfig,
     TranscriptionConfig,
+    TranscriptResult,
 )
 
 load_dotenv()
 
 API_KEY = os.environ["SPEECHMATICS_API_KEY"]
 
-# Audio capture settings
 SAMPLE_RATE = 16000
-CHUNK_SIZE = 1024
+CHUNK_SIZE = 4096
 FORMAT = pyaudio.paInt16
 CHANNELS = 1
 
 
-def on_partial_transcript(msg):
-    text = msg["metadata"]["transcript"].strip()
-    if text:
-        print(f"  (partial): {text}", end="\r")
+async def main():
+    audio_format = AudioFormat(
+        encoding=AudioEncoding.PCM_S16LE,
+        chunk_size=CHUNK_SIZE,
+        sample_rate=SAMPLE_RATE,
+    )
 
-
-def on_final_transcript(msg):
-    text = msg["metadata"]["transcript"].strip()
-    if text:
-        speaker = msg["metadata"].get("speaker", "?")
-        print(f"  [Speaker {speaker}]: {text}")
-
-
-def main():
-    # Speechmatics config — medical domain for clinical accuracy
-    config = TranscriptionConfig(
+    # Medical domain config for clinical accuracy
+    transcription_config = TranscriptionConfig(
         language="en",
         domain="medical",
-        operating_point="enhanced",
+        operating_point=OperatingPoint.ENHANCED,
         enable_partials=True,
         diarization="speaker",
+        speaker_diarization_config=SpeakerDiarizationConfig(
+            max_speakers=2,
+            speaker_sensitivity=0.7,
+        ),
+        conversation_config=ConversationConfig(end_of_utterance_silence_trigger=0.7),
         max_delay=2.0,
     )
 
-    audio_settings = AudioSettings(
-        sample_rate=SAMPLE_RATE,
-        encoding="pcm_s16le",
-    )
+    async with AsyncClient(api_key=API_KEY) as client:
 
-    client = WebsocketClient(API_KEY)
-    client.add_event_handler(ServerMessageType.AddPartialTranscript, on_partial_transcript)
-    client.add_event_handler(ServerMessageType.AddTranscript, on_final_transcript)
+        @client.on(ServerMessageType.ADD_PARTIAL_TRANSCRIPT)
+        def on_partial(message):
+            result = TranscriptResult.from_message(message)
+            text = result.metadata.transcript.strip()
+            if text:
+                print(f"  (partial): {text}", end="\r")
 
-    # Set up microphone stream
-    pa = pyaudio.PyAudio()
-    stream = pa.open(
-        format=FORMAT,
-        channels=CHANNELS,
-        rate=SAMPLE_RATE,
-        input=True,
-        frames_per_buffer=CHUNK_SIZE,
-    )
+        @client.on(ServerMessageType.ADD_TRANSCRIPT)
+        def on_final(message):
+            result = TranscriptResult.from_message(message)
+            text = result.metadata.transcript.strip()
+            if text:
+                print(f"  [final]: {text}")
 
-    print("Listening... speak into your microphone (Ctrl+C to stop)\n")
+        @client.on(ServerMessageType.END_OF_UTTERANCE)
+        def on_eou(message):
+            print("  --- end of utterance ---")
 
-    def audio_generator():
+        await client.start_session(
+            transcription_config=transcription_config,
+            audio_format=audio_format,
+        )
+
+        # Set up microphone
+        pa = pyaudio.PyAudio()
+        mic = pa.open(
+            format=FORMAT,
+            channels=CHANNELS,
+            rate=SAMPLE_RATE,
+            input=True,
+            frames_per_buffer=CHUNK_SIZE,
+        )
+
+        print("Listening... speak into your microphone (Ctrl+C to stop)\n")
+
         try:
             while True:
-                yield stream.read(CHUNK_SIZE, exception_on_overflow=False)
+                data = mic.read(CHUNK_SIZE, exception_on_overflow=False)
+                await client.send_audio(data)
         except KeyboardInterrupt:
-            pass
+            print("\n\nStopping...")
+        finally:
+            mic.stop_stream()
+            mic.close()
+            pa.terminate()
+            await client.stop_session()
 
-    try:
-        client.run_synchronously(
-            audio_generator(),
-            config,
-            audio_settings,
-        )
-    except KeyboardInterrupt:
-        print("\n\nStopped.")
-    finally:
-        stream.stop_stream()
-        stream.close()
-        pa.terminate()
+    print("Done.")
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

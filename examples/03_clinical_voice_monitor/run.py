@@ -1,12 +1,20 @@
-"""Clinical voice monitor: stream a recorded conversation and get wellbeing analysis with concordance."""
+"""Clinical voice monitor: transcribe a recorded conversation then analyze with Sentinel."""
 
 import asyncio
 import os
 import sys
 
 from dotenv import load_dotenv
-from speechmatics.client import WebsocketClient
-from speechmatics.models import AudioSettings, ServerMessageType, TranscriptionConfig
+from speechmatics.rt import (
+    AsyncClient,
+    AudioEncoding,
+    AudioFormat,
+    OperatingPoint,
+    ServerMessageType,
+    SpeakerDiarizationConfig,
+    TranscriptionConfig,
+    TranscriptResult,
+)
 from thymia_sentinel import SentinelClient
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -19,37 +27,43 @@ SAMPLE_RATE = 16000
 
 
 async def transcribe_with_speechmatics(audio_bytes: bytes) -> list[dict]:
-    """Transcribe audio using Speechmatics and return timestamped segments."""
+    """Transcribe audio using Speechmatics modern SDK and return timestamped segments."""
     transcripts = []
 
-    sm_client = WebsocketClient(SPEECHMATICS_KEY)
-
-    def on_final(msg):
-        text = msg["metadata"]["transcript"].strip()
-        if text:
-            speaker = msg["metadata"].get("speaker", "?")
-            start = msg["metadata"].get("start_time", 0)
-            transcripts.append({"text": text, "speaker": speaker, "start": start})
-            print_transcript(text, speaker=f"Speaker {speaker}")
-
-    sm_client.add_event_handler(ServerMessageType.AddTranscript, on_final)
+    audio_format = AudioFormat(
+        encoding=AudioEncoding.PCM_S16LE,
+        sample_rate=SAMPLE_RATE,
+    )
 
     config = TranscriptionConfig(
         language="en",
         domain="medical",
-        operating_point="enhanced",
+        operating_point=OperatingPoint.ENHANCED,
         diarization="speaker",
+        speaker_diarization_config=SpeakerDiarizationConfig(max_speakers=2),
     )
-    audio_settings = AudioSettings(sample_rate=SAMPLE_RATE, encoding="pcm_s16le")
 
     print("Step 1: Transcribing with Speechmatics medical model...\n")
 
-    def audio_gen():
-        chunk_size = SAMPLE_RATE * 2  # 1 second chunks
-        for i in range(0, len(audio_bytes), chunk_size):
-            yield audio_bytes[i : i + chunk_size]
+    async with AsyncClient(api_key=SPEECHMATICS_KEY) as client:
 
-    sm_client.run_synchronously(audio_gen(), config, audio_settings)
+        @client.on(ServerMessageType.ADD_TRANSCRIPT)
+        def on_final(message):
+            result = TranscriptResult.from_message(message)
+            text = result.metadata.transcript.strip()
+            if text:
+                start = result.metadata.start_time if hasattr(result.metadata, "start_time") else 0
+                speaker = "S1"
+                transcripts.append({"text": text, "speaker": speaker, "start": start})
+                print_transcript(text, speaker=speaker, is_final=True)
+
+        import io
+        audio_stream = io.BytesIO(audio_bytes)
+        await client.transcribe(
+            audio_stream,
+            transcription_config=config,
+            audio_format=audio_format,
+        )
 
     return transcripts
 
@@ -88,18 +102,14 @@ async def analyze_with_sentinel(audio_bytes: bytes, transcripts: list[dict]):
         # Send transcripts at their original timestamps
         while transcript_idx < len(transcripts) and transcripts[transcript_idx]["start"] <= elapsed:
             t = transcripts[transcript_idx]
-            speaker = t["speaker"]
-            if speaker == "0" or speaker == "S1":
-                await sentinel.send_user_transcript(t["text"], is_final=True)
-            else:
-                await sentinel.send_agent_transcript(t["text"], is_final=True)
+            await sentinel.send_user_transcript(t["text"], is_final=True)
             transcript_idx += 1
 
     # Send any remaining transcripts
     for t in transcripts[transcript_idx:]:
         await sentinel.send_user_transcript(t["text"], is_final=True)
 
-    # Wait a moment for final results
+    # Wait for final results
     await asyncio.sleep(2)
     await sentinel.close()
 
