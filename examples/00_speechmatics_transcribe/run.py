@@ -88,7 +88,7 @@ async def main():
 
         try:
             while True:
-                data = mic.read(CHUNK_SIZE, exception_on_overflow=False)
+                data = await asyncio.to_thread(mic.read, CHUNK_SIZE, exception_on_overflow=False)
                 await client.send_audio(data)
         except KeyboardInterrupt:
             print("\n\nStopping...")

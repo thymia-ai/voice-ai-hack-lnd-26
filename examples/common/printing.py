@@ -38,6 +38,9 @@ def print_policy_result(result: dict) -> None:
     if "biomarker_summary" in r:
         print(f"  Biomarkers: {json.dumps(r['biomarker_summary'], indent=2)}")
 
+    if "biomarkers" in r:
+        print(f"  Biomarkers: {json.dumps(r['biomarkers'], indent=2)}")
+
     print()
 
 

@@ -26,14 +26,18 @@ async def main():
 
     # Define a custom policy inline — no server-side setup needed
     custom_policy = {
-        "name": "patient_distress_screener",
+        "policy_name": "patient_distress_screener",
         "executor": "custom_prompt",
-        "prompt": policy_prompt,
+        "config_json": {
+            "prompt": policy_prompt,
+            "trigger_turns": 1,
+        }
     }
 
     sentinel = SentinelClient(
         user_label="hackathon-custom-policy",
         biomarkers=["helios", "apollo"],
+        policies=[],
         custom_policies=[custom_policy],
         sample_rate=SAMPLE_RATE,
     )
@@ -47,13 +51,14 @@ async def main():
             r = result.get("result", result)
             if isinstance(r, str):
                 r = json.loads(r)
-            print(f"  Distress Score: {r.get('distress_score', '?')}/10")
-            print(f"  Risk Level: {r.get('risk_level', '?')}")
-            print(f"  Primary Concerns: {', '.join(r.get('primary_concerns', []))}")
-            print(f"  Minimization Detected: {r.get('symptom_minimization', False)}")
-            print(f"  Clinical Notes: {r.get('clinical_notes', '')}")
-            print(f"  Suggested Follow-up: {r.get('suggested_followup', '')}")
-            print(f"  Rationale: {r.get('rationale', '')}")
+            policy_results = r.get("response", {})
+            print(f"  Distress Score: {policy_results.get('distress_score', '?')}/10")
+            print(f"  Risk Level: {policy_results.get('risk_level', '?')}")
+            print(f"  Primary Concerns: {', '.join(policy_results.get('primary_concerns', []))}")
+            print(f"  Minimization Detected: {policy_results.get('symptom_minimization', False)}")
+            print(f"  Clinical Notes: {policy_results.get('clinical_notes', '')}")
+            print(f"  Suggested Follow-up: {policy_results.get('suggested_followup', '')}")
+            print(f"  Rationale: {policy_results.get('rationale', '')}")
         except (json.JSONDecodeError, AttributeError):
             print(f"  Raw result: {result}")
         print()
@@ -88,7 +93,7 @@ async def main():
 
     try:
         while True:
-            data = mic.read(CHUNK_SIZE, exception_on_overflow=False)
+            data = await asyncio.to_thread(mic.read, CHUNK_SIZE, exception_on_overflow=False)
             await sentinel.send_user_audio(data)
             audio_seconds += CHUNK_SIZE / SAMPLE_RATE
 

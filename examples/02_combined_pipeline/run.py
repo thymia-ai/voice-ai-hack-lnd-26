@@ -112,7 +112,7 @@ async def main():
 
         try:
             while True:
-                data = mic.read(CHUNK_SIZE, exception_on_overflow=False)
+                data = await asyncio.to_thread(mic.read, CHUNK_SIZE, exception_on_overflow=False)
                 # Send same audio to both Speechmatics and Sentinel
                 await sm_client.send_audio(data)
                 await sentinel.send_user_audio(data)

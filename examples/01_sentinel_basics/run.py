@@ -53,7 +53,7 @@ async def main():
 
     try:
         while True:
-            audio_data = stream.read(CHUNK_SIZE, exception_on_overflow=False)
+            audio_data = await asyncio.to_thread(stream.read, CHUNK_SIZE, exception_on_overflow=False)
             await sentinel.send_user_audio(audio_data)
 
             audio_seconds += CHUNK_SIZE / SAMPLE_RATE
