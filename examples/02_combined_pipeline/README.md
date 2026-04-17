@@ -5,6 +5,7 @@ The main event: **Speechmatics medical STT** and **Thymia Sentinel biomarkers** 
 ## What you'll learn
 
 - Run Speechmatics real-time transcription and Thymia Sentinel in parallel
+- Use Speechmatics's Voice SDK for voice activity detection (VAD) and turn endpointing
 - Feed Speechmatics transcripts into Sentinel for policy evaluation
 - Get both accurate medical transcription AND voice biomarker analysis
 
