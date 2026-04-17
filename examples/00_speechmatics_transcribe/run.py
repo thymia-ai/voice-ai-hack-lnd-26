@@ -42,7 +42,6 @@ async def main():
         enable_partials=True,
         diarization="speaker",
         speaker_diarization_config=SpeakerDiarizationConfig(
-            max_speakers=2,
             speaker_sensitivity=0.7,
         ),
         conversation_config=ConversationConfig(end_of_utterance_silence_trigger=0.7),
@@ -88,7 +87,9 @@ async def main():
 
         try:
             while True:
-                data = await asyncio.to_thread(mic.read, CHUNK_SIZE, exception_on_overflow=False)
+                data = await asyncio.to_thread(
+                    mic.read, CHUNK_SIZE, exception_on_overflow=False
+                )
                 await client.send_audio(data)
         except KeyboardInterrupt:
             print("\n\nStopping...")

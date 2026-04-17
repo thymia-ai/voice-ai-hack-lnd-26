@@ -10,10 +10,10 @@ This repo provides docs, examples, and ideas for **Track 1 — Voice & Medical**
 
 You've been given two API keys for today:
 
-| Provider | What it does | Key |
-|----------|-------------|-----|
-| **Speechmatics** | Industry-leading speech-to-text with a dedicated **medical domain model** (93% accuracy, 96% medical keyword recall) | `SPEECHMATICS_API_KEY` |
-| **Thymia Sentinel** | Real-time voice biomarker extraction — reads health signals (stress, fatigue, depression, anxiety) from how someone speaks, not just what they say | `THYMIA_API_KEY` |
+| Provider            | What it does                                                                                                                                       | Key                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| **Speechmatics**    | Industry-leading speech-to-text with a dedicated **medical domain model** (93% accuracy, 96% medical keyword recall)                               | `SPEECHMATICS_API_KEY` |
+| **Thymia Sentinel** | Real-time voice biomarker extraction — reads health signals (stress, fatigue, depression, anxiety) from how someone speaks, not just what they say | `THYMIA_API_KEY`       |
 
 Together these give you **clinical-grade transcription + voice biomarker intelligence** — a uniquely powerful stack for healthcare voice applications.
 
@@ -47,16 +47,15 @@ uv run examples/00_speechmatics_transcribe/run.py
 
 ## Documentation
 
-| Resource | Link |
-|----------|------|
-| Thymia Sentinel Docs | [thymia-ai.github.io/thymia-sentinel-integrations/1.1.0](https://thymia-ai.github.io/thymia-sentinel-integrations/1.1.0/) |
-| Thymia Sentinel GitHub | [github.com/thymia-ai/thymia-sentinel-integrations](https://github.com/thymia-ai/thymia-sentinel-integrations) |
-| Speechmatics Docs | [docs.speechmatics.com](https://docs.speechmatics.com) |
-| Speechmatics Academy (examples) | [github.com/speechmatics/speechmatics-academy](https://github.com/speechmatics/speechmatics-academy) |
-| Speechmatics Real-Time SDK | `pip install speechmatics-rt` — [docs](https://docs.speechmatics.com/rt-api-ref) |
-| Speechmatics Batch SDK | `pip install speechmatics-batch` — [docs](https://docs.speechmatics.com/jobsapi) |
-| Speechmatics Voice Agent SDK | `pip install speechmatics-voice` — [docs](https://docs.speechmatics.com/voice-agents-flow) |
-| Speechmatics TTS SDK | `pip install speechmatics-tts` |
+| Resource                        | Link                                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Thymia Sentinel Docs            | [thymia-ai.github.io/thymia-sentinel-integrations/1.1.0](https://thymia-ai.github.io/thymia-sentinel-integrations/1.1.0/) |
+| Thymia Sentinel GitHub          | [github.com/thymia-ai/thymia-sentinel-integrations](https://github.com/thymia-ai/thymia-sentinel-integrations)            |
+| Speechmatics Docs               | [docs.speechmatics.com](https://docs.speechmatics.com)                                                                    |
+| Speechmatics Academy (examples) | [github.com/speechmatics/speechmatics-academy](https://github.com/speechmatics/speechmatics-academy)                      |
+| Speechmatics Real-Time SDK      | `pip install speechmatics-rt` — [docs](https://docs.speechmatics.com/rt-api-ref)                                          |
+| Speechmatics Batch SDK          | `pip install speechmatics-batch` — [docs](https://docs.speechmatics.com/jobsapi)                                          |
+| Speechmatics Voice Agent SDK    | `pip install speechmatics-voice` — [docs](https://github.com/speechmatics/speechmatics-python-sdk/tree/main/sdk/voice)    |
 
 ---
 
@@ -64,13 +63,13 @@ uv run examples/00_speechmatics_transcribe/run.py
 
 Progressive examples from simple to advanced. Each builds on the previous.
 
-| # | Example | What you'll learn |
-|---|---------|-------------------|
-| 00 | [Speechmatics Transcribe](examples/00_speechmatics_transcribe/) | Real-time speech-to-text with medical domain model |
-| 01 | [Thymia Sentinel Basics](examples/01_sentinel_basics/) | Stream audio and get voice biomarker scores |
-| 02 | [Combined Pipeline](examples/02_combined_pipeline/) | Speechmatics STT + Thymia Sentinel running together |
-| 03 | [Clinical Voice Monitor](examples/03_clinical_voice_monitor/) | Real-time patient wellness monitoring with concordance analysis |
-| 04 | [Custom Policy](examples/04_custom_policy/) | Define your own clinical evaluation logic |
+| #   | Example                                                         | What you'll learn                                               |
+| --- | --------------------------------------------------------------- | --------------------------------------------------------------- |
+| 00  | [Speechmatics Transcribe](examples/00_speechmatics_transcribe/) | Real-time speech-to-text with medical domain model              |
+| 01  | [Thymia Sentinel Basics](examples/01_sentinel_basics/)          | Stream audio and get voice biomarker scores                     |
+| 02  | [Combined Pipeline](examples/02_combined_pipeline/)             | Speechmatics STT + Thymia Sentinel running together             |
+| 03  | [Clinical Voice Monitor](examples/03_clinical_voice_monitor/)   | Real-time patient wellness monitoring with concordance analysis |
+| 04  | [Custom Policy](examples/04_custom_policy/)                     | Define your own clinical evaluation logic                       |
 
 ---
 
@@ -80,12 +79,11 @@ Progressive examples from simple to advanced. Each builds on the previous.
 
 Speechmatics gives you the **words**. Four Python SDKs for different use cases:
 
-| SDK | Package | Use case |
-|-----|---------|----------|
-| **Real-Time STT** | `speechmatics-rt` | Live transcription from mic/stream |
-| **Batch STT** | `speechmatics-batch` | Offline file transcription + sentiment/summaries |
-| **Voice Agent** | `speechmatics-voice` | Full voice agent with turn detection + speaker focus |
-| **TTS** | `speechmatics-tts` | Text-to-speech generation |
+| SDK               | Package              | Use case                                             |
+| ----------------- | -------------------- | ---------------------------------------------------- |
+| **Real-Time STT** | `speechmatics-rt`    | Live transcription from mic/stream                   |
+| **Batch STT**     | `speechmatics-batch` | Offline file transcription + sentiment/summaries     |
+| **Voice Agent**   | `speechmatics-voice` | Full voice agent with turn detection + speaker focus |
 
 Their **medical domain model** is purpose-built for healthcare:
 
@@ -102,19 +100,23 @@ Their **medical domain model** is purpose-built for healthcare:
 Thymia gives you the **voice biomarkers** — clinical signals hidden in how someone speaks:
 
 **Helios** (wellness):
+
 - `distress` `stress` `burnout` `fatigue` `low_self_esteem` — all 0-1 scale
 
 **Apollo** (clinical, PHQ-9 / GAD-7 aligned):
+
 - Depression: `anhedonia` `low_mood` `sleep_issues` `low_energy` `appetite` `worthlessness` `concentration` `psychomotor`
 - Anxiety: `nervousness` `uncontrollable_worry` `excessive_worry` `trouble_relaxing` `restlessness` `irritability` `dread`
 
 **Psyche** (real-time affect, ~5s updates):
+
 - `neutral` `happy` `sad` `angry` `fearful` `disgusted` `surprised`
 
 ### Concordance Analysis — The Killer Feature
 
 Sentinel detects **mismatches** between what someone says and how they sound:
-- Patient says *"I'm fine"* but voice biomarkers show high distress → **minimization detected**
+
+- Patient says _"I'm fine"_ but voice biomarkers show high distress → **minimization detected**
 - This is clinically significant and impossible to catch from text alone
 
 ---
@@ -123,10 +125,10 @@ Sentinel detects **mismatches** between what someone says and how they sound:
 
 Your API key comes with these policies ready to use:
 
-| Policy | What it does |
-|--------|-------------|
+| Policy                | What it does                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
 | `wellbeing-awareness` | 4 awareness levels (none → aware → supportive → mindful), concordance analysis, suicidal content flags |
-| `passthrough` | Returns raw biomarker values for custom processing |
+| `passthrough`         | Returns raw biomarker values for custom processing                                                     |
 
 You can also define **custom policies** inline — no server-side setup needed. See [Example 04](examples/04_custom_policy/).
 
@@ -195,6 +197,7 @@ Your App (combines transcript + biomarkers)
 ```
 
 Sentinel runs as a **sidecar** — it receives a copy of the audio alongside your STT pipeline. This means:
+
 - LLM/STT updates don't break biomarker functionality
 - Clear separation of concerns
 - You get both text AND voice intelligence
@@ -223,15 +226,15 @@ Combined Report (transcript + sentiment + biomarkers)
 
 ## Judging Criteria
 
-| Criterion | Weight | What judges look for |
-|-----------|--------|---------------------|
-| Innovation & Creativity | 25% | Novel approach, original thinking |
-| Technical Execution | 25% | Code quality, architecture, completeness |
-| Voice AI Integration | 25% | Depth of voice tech usage (STT, biomarkers, voice agents) |
-| Impact & Practicality | 15% | Real-world applicability, addresses genuine need |
-| Presentation & Demo | 10% | Clear demo, compelling story |
+| Criterion               | Weight | What judges look for                                      |
+| ----------------------- | ------ | --------------------------------------------------------- |
+| Innovation & Creativity | 25%    | Novel approach, original thinking                         |
+| Technical Execution     | 25%    | Code quality, architecture, completeness                  |
+| Voice AI Integration    | 25%    | Depth of voice tech usage (STT, biomarkers, voice agents) |
+| Impact & Practicality   | 15%    | Real-world applicability, addresses genuine need          |
+| Presentation & Demo     | 10%    | Clear demo, compelling story                              |
 
-**Tip**: Projects that leverage *both* Speechmatics and Thymia Sentinel will score higher on Voice AI Integration — you're combining what people say with how they say it.
+**Tip**: Projects that leverage _both_ Speechmatics and Thymia Sentinel will score higher on Voice AI Integration — you're combining what people say with how they say it.
 
 ---
 

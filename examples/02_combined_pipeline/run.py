@@ -7,20 +7,19 @@ import sys
 import pyaudio
 from dotenv import load_dotenv
 from speechmatics.rt import (
-    AsyncClient,
     AudioEncoding,
-    AudioFormat,
-    ConversationConfig,
-    OperatingPoint,
-    ServerMessageType,
-    SpeakerDiarizationConfig,
-    TranscriptionConfig,
-    TranscriptResult,
+)
+from speechmatics.voice import (
+    VoiceAgentClient,
+    VoiceAgentConfigPreset,
+    VoiceAgentConfig,
+    AgentServerMessageType,
+    SegmentMessage,
 )
 from thymia_sentinel import SentinelClient
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from common import print_policy_result, print_progress, print_transcript
+from common import print_policy_result, print_progress
 
 load_dotenv()
 
@@ -51,51 +50,40 @@ async def main():
     await sentinel.connect()
     print("Sentinel connected.")
 
-    # --- Speechmatics setup (modern SDK) ---
-    audio_format = AudioFormat(
-        encoding=AudioEncoding.PCM_S16LE,
-        chunk_size=CHUNK_SIZE,
-        sample_rate=SAMPLE_RATE,
+    # --- Speechmatics setup (Voice SDK) ---
+    voice_config = VoiceAgentConfigPreset.ADAPTIVE(
+        VoiceAgentConfig(
+            domain="medical",
+            audio_encoding=AudioEncoding.PCM_S16LE,
+            chunk_size=CHUNK_SIZE,
+            sample_rate=SAMPLE_RATE,
+        )
     )
 
-    transcription_config = TranscriptionConfig(
-        language="en",
-        domain="medical",
-        operating_point=OperatingPoint.ENHANCED,
-        enable_partials=True,
-        diarization="speaker",
-        speaker_diarization_config=SpeakerDiarizationConfig(
-            max_speakers=2,
-            speaker_sensitivity=0.7,
-        ),
-        conversation_config=ConversationConfig(end_of_utterance_silence_trigger=0.7),
-        max_delay=2.0,
-    )
+    async with VoiceAgentClient(
+        api_key=SPEECHMATICS_KEY, config=voice_config
+    ) as sm_client:
 
-    async with AsyncClient(api_key=SPEECHMATICS_KEY) as sm_client:
+        def format_transcript(segments) -> str:
+            return " ".join([f"@{s.speaker_id}: {s.text}" for s in segments])
 
-        @sm_client.on(ServerMessageType.ADD_PARTIAL_TRANSCRIPT)
+        @sm_client.on(AgentServerMessageType.ADD_PARTIAL_SEGMENT)
         def on_partial(message):
-            result = TranscriptResult.from_message(message)
-            text = result.metadata.transcript.strip()
+            result: SegmentMessage = SegmentMessage.from_message(message)
+            text = format_transcript(result.segments)
             if text:
                 print(f"  (partial): {text}", end="\r")
 
-        @sm_client.on(ServerMessageType.ADD_TRANSCRIPT)
+        @sm_client.on(AgentServerMessageType.ADD_SEGMENT)
         def on_final(message):
-            result = TranscriptResult.from_message(message)
-            text = result.metadata.transcript.strip()
+            result: SegmentMessage = SegmentMessage.from_message(message)
+            text = format_transcript(result.segments)
             if text:
-                print_transcript(text, speaker="patient", is_final=True)
+                print(f"  (FINAL): {text}")
                 # Forward transcript to Sentinel for policy context
                 asyncio.get_event_loop().create_task(
                     sentinel.send_user_transcript(text, is_final=True)
                 )
-
-        await sm_client.start_session(
-            transcription_config=transcription_config,
-            audio_format=audio_format,
-        )
 
         # --- Microphone setup ---
         pa = pyaudio.PyAudio()
@@ -112,7 +100,9 @@ async def main():
 
         try:
             while True:
-                data = await asyncio.to_thread(mic.read, CHUNK_SIZE, exception_on_overflow=False)
+                data = await asyncio.to_thread(
+                    mic.read, CHUNK_SIZE, exception_on_overflow=False
+                )
                 # Send same audio to both Speechmatics and Sentinel
                 await sm_client.send_audio(data)
                 await sentinel.send_user_audio(data)
@@ -122,7 +112,7 @@ async def main():
             mic.stop_stream()
             mic.close()
             pa.terminate()
-            await sm_client.stop_session()
+            await sm_client.disconnect()
             await sentinel.close()
 
     print("Done.")
