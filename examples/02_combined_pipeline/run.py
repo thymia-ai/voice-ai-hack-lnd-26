@@ -15,6 +15,7 @@ from speechmatics.voice import (
     VoiceAgentConfig,
     AgentServerMessageType,
     SegmentMessage,
+    SpeakerMetricsMessage,
 )
 from thymia_sentinel import SentinelClient
 
@@ -84,6 +85,12 @@ async def main():
                 asyncio.get_event_loop().create_task(
                     sentinel.send_user_transcript(text, is_final=True)
                 )
+
+        @sm_client.on(AgentServerMessageType.SPEAKER_METRICS)
+        def on_speaker_metrics(message):
+            result: SpeakerMetricsMessage = SpeakerMetricsMessage.from_message(message)
+            for s in result.speakers:
+                print(f"  (speaker) {s.speaker_id}: volume={s.volume}")
 
         # --- Microphone setup ---
         pa = pyaudio.PyAudio()
